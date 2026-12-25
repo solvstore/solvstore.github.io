@@ -19,7 +19,7 @@ export function Home({ ctx }: { ctx: Ctx }) {
     const [bestIds, setBestIds] = useState<string[]>([]);
     useEffect(() => {
         let alive = true;
-        bestSellers.list(4).then((ids) => { if (alive) setBestIds(ids); }).catch(() => {});
+        bestSellers.list(8).then((ids) => { if (alive) setBestIds(ids); }).catch(() => {});
         return () => { alive = false; };
     }, []);
     const best = bestIds
