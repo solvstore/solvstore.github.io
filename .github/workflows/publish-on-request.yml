@@ -34,6 +34,11 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - name: Check out the source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Is there anything to publish?
         id: check
         run: |
@@ -43,12 +48,6 @@ jobs:
             -H "Content-Type: application/json" -d '{}' -o /tmp/pending.json
           echo "answer: $(cat /tmp/pending.json)"
           python3 build/pending.py
-
-      - name: Check out the source
-        if: steps.check.outputs.pending == 'true'
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Node
         if: steps.check.outputs.pending == 'true'
