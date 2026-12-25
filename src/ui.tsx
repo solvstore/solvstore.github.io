@@ -37,7 +37,7 @@ export function ProductCard({ ctx, product }: { ctx: Ctx; product: Product }) {
     const category = ctx.categories.find((entry) => entry.id === product.categoryId);
     return <article className="card">
         <button type="button" className="card-media" onClick={() => ctx.go({ name: 'product', id: product.id })} aria-label={product.nameEn}>
-            <Shot src={image} alt={product.nameEn} sizes="(min-width: 900px) 320px, 45vw" />
+            <Shot src={image} alt={product.nameEn} sizes="(min-width: 900px) 300px, 45vw" eager={false} />
             {product.badge ? <Badge kind={product.badge} lang={ctx.lang} /> : null}
             {out ? <span className="badge badge-out">{ctx.t('Sold out', 'خلص')}</span> : null}
         </button>

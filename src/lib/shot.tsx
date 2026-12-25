@@ -20,9 +20,36 @@ type ShotProps = {
 
 export function Shot({ src, alt, sizes = '(min-width: 900px) 320px, 45vw', eager = true, width = 480, height = 600, className, onClick }: ShotProps) {
     if (!src) return null;
-    // Photos in Supabase Storage are already web-sized and have no -480 twin,
-    // so they load straight from their public URL.
+    // Photos live in Supabase Storage. The shop ships a 320 and a 640 copy of
+    // each one under /photos/v, so a grid of 128 cards never pulls the original.
     if (src.indexOf('/storage/v1/object/public/') >= 0) {
+        const marker = '/product-photos/';
+        const at = src.indexOf(marker);
+        const rel = at >= 0 ? src.slice(at + marker.length).replace(/\.(jpe?g|png)$/i, '') : '';
+        if (rel) {
+            const small = '/photos/v/' + rel + '-320.jpg';
+            const big = '/photos/v/' + rel + '-640.jpg';
+            return <img
+                className={className}
+                src={big}
+                srcSet={small + ' 320w, ' + big + ' 640w'}
+                sizes={sizes}
+                alt={alt}
+                width={width}
+                height={height}
+                loading={eager ? 'eager' : 'lazy'}
+                decoding={eager ? 'sync' : 'async'}
+                onClick={onClick}
+                onError={(event) => {
+                    // A photo added since the last build has no variants yet.
+                    const img = event.currentTarget;
+                    if (img.dataset.fallback) return;
+                    img.dataset.fallback = '1';
+                    img.removeAttribute('srcset');
+                    img.src = src;
+                }}
+            />;
+        }
         return <img className={className} src={src} alt={alt} width={width} height={height} loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} onClick={onClick} />;
     }
     if (src.indexOf('data:') === 0) {
