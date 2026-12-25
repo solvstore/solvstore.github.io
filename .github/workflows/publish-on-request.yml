@@ -42,24 +42,7 @@ jobs:
             -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY" \
             -H "Content-Type: application/json" -d '{}' -o /tmp/pending.json
           echo "answer: $(cat /tmp/pending.json)"
-          python3 - <<'PYEOF' >> "$GITHUB_OUTPUT"
-import json, os
-raw = open('/tmp/pending.json').read().strip()
-try:
-    d = json.loads(raw) if raw else None
-except Exception:
-    d = None
-if isinstance(d, list):
-    d = d[0] if d else None
-d = d or {}
-rid = d.get('id') or ''
-status = d.get('status') or ''
-pending = 'true' if rid and status != 'running' else 'false'
-print('request_id=' + str(rid))
-print('reason=' + str(d.get('reason') or 'requested publish'))
-print('pending=' + pending)
-PYEOF
-          echo "pending=$(grep '^pending=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)"
+          python3 build/pending.py
 
       - name: Check out the source
         if: steps.check.outputs.pending == 'true'
