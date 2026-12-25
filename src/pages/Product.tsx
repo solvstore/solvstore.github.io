@@ -39,8 +39,13 @@ export function ProductPage({ ctx, id }: { ctx: Ctx; id: string }) {
     const [reviewNote, setReviewNote] = useState('');
     const [reviewsOpen, setReviewsOpen] = useState(false);
 
+    // Remember the piece once the catalogue has actually arrived: on a cold load
+    // the product is undefined at first paint.
     useEffect(() => {
         if (product) ctx.markViewed(product.id);
+    }, [id, product]);
+
+    useEffect(() => {
         reviewsApi.list(id).then((rows) => setReviews(rows.map((row, index) => ({
             id: 'r' + index,
             productId: id,
