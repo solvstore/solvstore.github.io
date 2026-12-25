@@ -84,6 +84,12 @@ export function ProductPage({ ctx, id }: { ctx: Ctx; id: string }) {
     const rating = reviews.length ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length : 0;
     const category = ctx.categories.find((entry) => entry.id === product.categoryId);
     const related = ctx.products.filter((entry) => entry.active && entry.categoryId === product.categoryId && entry.id !== product.id).slice(0, 4);
+    // What he opened before, newest first, from this device only.
+    const seen = ctx.recent
+        .filter((id) => id !== product.id)
+        .map((id) => ctx.products.find((entry) => entry.id === id && entry.active))
+        .filter((entry): entry is Product => Boolean(entry))
+        .slice(0, 4);
     const guideRows = product.sizes.includes('One size') ? [] : (product.sizes.includes('S') ? sizeGuide.letters : sizeGuide.waist);
     const discount = product.compareAt && product.compareAt > product.price ? Math.round(((product.compareAt - product.price) / product.compareAt) * 100) : 0;
 
@@ -284,6 +290,13 @@ export function ProductPage({ ctx, id }: { ctx: Ctx; id: string }) {
             <h2 className="section-title">{ctx.t('You may also like', 'ممكن يعجبك كمان')}</h2>
             <div className="grid">
                 {related.map((entry) => <ProductCard key={entry.id} ctx={ctx} product={entry} />)}
+            </div>
+        </section> : null}
+
+        {seen.length > 0 ? <section className="wrap block">
+            <h2 className="section-title">{ctx.t('You looked at', 'شوفت قبل كدا')}</h2>
+            <div className="grid">
+                {seen.map((entry) => <ProductCard key={entry.id} ctx={ctx} product={entry} />)}
             </div>
         </section> : null}
     </>;

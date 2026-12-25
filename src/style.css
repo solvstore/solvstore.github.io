@@ -3889,3 +3889,20 @@ body {
 .policy-body { max-width: 64ch; }
 .policy-body p { margin: 0 0 14px; font-size: 15px; line-height: 1.9; color: var(--ink); }
 .policy-wa { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 11px 18px; border-radius: 10px; background: var(--navy); color: #fff; text-decoration: none; font-size: 14px; }
+
+/* ---------- motion: hover on a pointer, never a layout jump ---------- */
+
+.card, .hm-offer, .hm-cat { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+.card-media { overflow: hidden; }
+.card-media img { transition: transform 320ms ease; }
+.gallery-main img { transition: opacity 220ms ease; }
+
+@media (hover: hover) and (min-width: 900px) {
+    .card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(16, 26, 38, 0.1); }
+    .card:hover .card-media img { transform: scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card, .hm-offer, .hm-cat, .card-media img, .gallery-main img { transition: none; }
+    .card:hover, .card:hover .card-media img { transform: none; }
+}

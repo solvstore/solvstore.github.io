@@ -197,6 +197,7 @@ export function Footer({ ctx }: { ctx: Ctx }) {
             </div>
             <div className="foot-col">
                 <p className="label">{ctx.t('Shop', 'المتجر')}</p>
+                <button type="button" className="foot-link" onClick={() => ctx.go({ name: 'shop' })}>{ctx.t('All pieces', 'كل القطع')}</button>
                 {ctx.categories.map((category) => <button key={category.id} type="button" className="foot-link" onClick={() => ctx.go({ name: 'shop', category: category.id })}>
                     {ctx.lang === 'ar' ? category.ar : category.en}
                 </button>)}
@@ -213,7 +214,9 @@ export function Footer({ ctx }: { ctx: Ctx }) {
             <div className="foot-col">
                 <p className="label">{ctx.t('Orders', 'الطلبات')}</p>
                 <span className="foot-text">{ctx.t('Cash on delivery', 'الدفع عند الاستلام')}</span>
+                <span className="foot-text">{ctx.t(`Shipping ${money(ctx.settings.shippingFee, ctx.lang)}`, `الشحن ${money(ctx.settings.shippingFee, ctx.lang)}`)}</span>
                 <span className="foot-text">{ctx.t(`Free shipping over ${money(ctx.settings.freeShippingOver, ctx.lang)}`, `شحن مجاني فوق ${money(ctx.settings.freeShippingOver, ctx.lang)}`)}</span>
+                <span className="foot-text">{ctx.t('Delivery in 2 to 4 working days', 'التوصيل من 2 إلى 4 أيام عمل')}</span>
             </div>
         </div>
         <div className="wrap foot-base">
