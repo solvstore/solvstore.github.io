@@ -1,0 +1,73 @@
+name: Publish store
+
+# Rebuilds the storefront from the source committed here and publishes the
+# result to this same repo, which GitHub Pages serves. Nothing is edited by
+# hand: the shop is always the output of src/ + build/.
+#
+# Call it from anywhere (the owner app calls it after he publishes):
+#   POST /repos/solvstore/solvstore.github.io/actions/workflows/publish-store.yml/dispatches
+#   {"ref":"main","inputs":{"reason":"product published from the owner app"}}
+# The caller needs a token with Actions write on this repo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Why this rebuild was triggered. It is written into the commit message.'
+        required: false
+        default: 'manual rebuild'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-store
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Lay out the build tree
+        run: |
+          set -e
+          # The build scripts expect this exact layout; keep it identical to the
+          # machine the site was first built on.
+          sudo mkdir -p /downloads
+          sudo chown -R "$USER":"$USER" /downloads
+          mkdir -p /downloads/solv-file /downloads/solv-build
+          cp -r src /downloads/solv-file/src
+          cp -r public /downloads/solv-file/public
+          cp -r build/. /downloads/solv-build/
+          cd /downloads
+          npm init -y > /dev/null
+          npm i esbuild@0.28.2 --no-audit --no-fund
+
+      - name: Build the store
+        run: bash /downloads/solv-build/build.sh
+
+      - name: Publish to this repo
+        run: |
+          set -e
+          rsync -a --delete \
+            --exclude '.git' --exclude '.github' --exclude 'src' --exclude 'build' --exclude 'public' \
+            /downloads/solv-site/ ./
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed in the built site; nothing to publish."
+            exit 0
+          fi
+          git config user.name solvstore
+          git config user.email store@solv.local
+          git commit -m "Publish: rebuilt from source (${{ inputs.reason }})"
+          git push
