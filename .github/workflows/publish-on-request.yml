@@ -7,9 +7,12 @@ name: Publish on request
 # It reads one row from Supabase with the publishable key and pushes with the
 # workflow's own GITHUB_TOKEN, so no secret is stored anywhere.
 #
-#   table   publish_requests
-#   read    id, status, reason, created_at  where status = 'pending', oldest first
-#   write   status = 'done' on that row after a successful publish
+#   POST /rest/v1/rpc/publish_pending   -> oldest waiting row, or null
+#   POST /rest/v1/rpc/publish_finish    -> {"p_id":..., "p_ok":true|false, "p_note":...}
+#
+# The table itself is locked to a signed-in owner, so this only calls the two
+# security-definer functions. A row already marked 'running' is left alone for
+# this cycle, so a slow build is never started twice.
 
 on:
   schedule:
@@ -35,14 +38,28 @@ jobs:
         id: check
         run: |
           set -e
-          BODY=$(curl -sS "$SUPABASE_URL/rest/v1/publish_requests?select=id,status,reason,created_at&status=eq.pending&order=created_at.asc&limit=1" \
-            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")
-          echo "answer: $BODY"
-          ID=$(printf '%s' "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d[0]['id'] if d else '')")
-          REASON=$(printf '%s' "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); print((d[0].get('reason') or 'requested publish') if d else '')")
-          echo "request_id=$ID" >> "$GITHUB_OUTPUT"
-          echo "reason=$REASON" >> "$GITHUB_OUTPUT"
-          if [ -z "$ID" ]; then echo "pending=false" >> "$GITHUB_OUTPUT"; else echo "pending=true" >> "$GITHUB_OUTPUT"; fi
+          curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/publish_pending" \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" -d '{}' -o /tmp/pending.json
+          echo "answer: $(cat /tmp/pending.json)"
+          python3 - <<'PYEOF' >> "$GITHUB_OUTPUT"
+import json, os
+raw = open('/tmp/pending.json').read().strip()
+try:
+    d = json.loads(raw) if raw else None
+except Exception:
+    d = None
+if isinstance(d, list):
+    d = d[0] if d else None
+d = d or {}
+rid = d.get('id') or ''
+status = d.get('status') or ''
+pending = 'true' if rid and status != 'running' else 'false'
+print('request_id=' + str(rid))
+print('reason=' + str(d.get('reason') or 'requested publish'))
+print('pending=' + pending)
+PYEOF
+          echo "pending=$(grep '^pending=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)"
 
       - name: Check out the source
         if: steps.check.outputs.pending == 'true'
@@ -99,12 +116,12 @@ jobs:
             git push
           fi
 
-      - name: Mark the request done
-        if: steps.check.outputs.pending == 'true'
+      - name: Finish the request
+        if: always() && steps.check.outputs.pending == 'true'
         run: |
-          set -e
           ID="${{ steps.check.outputs.request_id }}"
-          curl -sS -X PATCH "$SUPABASE_URL/rest/v1/publish_requests?id=eq.$ID" \
+          if [ "${{ job.status }}" = "success" ]; then OK=true; NOTE="run ${{ github.run_id }}"; else OK=false; NOTE="run ${{ github.run_id }} failed"; fi
+          curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/publish_finish" \
             -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY" \
-            -H "Content-Type: application/json" -H "Prefer: return=minimal" \
-            -d '{"status":"done"}' -w "mark done: %{http_code}\n"
+            -H "Content-Type: application/json" \
+            -d "{\"p_id\":\"$ID\",\"p_ok\":$OK,\"p_note\":\"$NOTE\"}" -w "\nfinish: %{http_code}\n"
