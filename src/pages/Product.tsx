@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { colourStock, shop, stockOf, totalStock } from '../data/api';
 import { dateLabel, money, sizeLabel } from '../lib/format';
 import { imagesFor } from '../lib/placeholder';
@@ -39,11 +39,15 @@ export function ProductPage({ ctx, id }: { ctx: Ctx; id: string }) {
     const [reviewNote, setReviewNote] = useState('');
     const [reviewsOpen, setReviewsOpen] = useState(false);
 
-    // Remember the piece once the catalogue has actually arrived: on a cold load
-    // the product is undefined at first paint.
+    // Remember the piece once, as soon as the catalogue has arrived: on a cold
+    // load the product is undefined at first paint. The ref keeps it to one
+    // write per piece, so a re-render can never start a loop.
+    const markedRef = useRef('');
     useEffect(() => {
-        if (product) ctx.markViewed(product.id);
-    }, [id, product]);
+        if (!product || markedRef.current === product.id) return;
+        markedRef.current = product.id;
+        ctx.markViewed(product.id);
+    }, [product]);
 
     useEffect(() => {
         reviewsApi.list(id).then((rows) => setReviews(rows.map((row, index) => ({
