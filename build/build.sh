@@ -19,4 +19,4 @@ rm -rf solv-site/photos
 cp -r solv-file/public/photos solv-site/photos
 # The owner app is built separately into its own repo (solv-admin), never here.
 rm -rf solv-site/admin
-ls -la solv-site solv-site/admin
+ls -la solv-site
