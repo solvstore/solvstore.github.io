@@ -1,7 +1,7 @@
 // Minimal service worker: the shop installs and opens offline with a friendly
 // page. Pages and assets are cached as they are used; Supabase calls are never
 // intercepted so orders and stock always come from the server.
-const CACHE = 'solv-v1';
+const CACHE = 'solv-v2';
 const OFFLINE = '/offline.html';
 const SHELL = ['/', OFFLINE, '/manifest.webmanifest', '/photos/app-icon-192.png'];
 
@@ -32,6 +32,7 @@ self.addEventListener('fetch', (event) => {
         );
         return;
     }
+    // Pages are network-first: a cached shell must never outlive a fix.
     event.respondWith(
         fetch(request)
             .then((response) => {
