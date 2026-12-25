@@ -1,0 +1,110 @@
+name: Publish on request
+
+# Every ten minutes: if the owner app has asked for a publish, rebuild the store
+# and mark the request done. When nothing is pending it does nothing at all -
+# no build, no commit, no push.
+#
+# It reads one row from Supabase with the publishable key and pushes with the
+# workflow's own GITHUB_TOKEN, so no secret is stored anywhere.
+#
+#   table   publish_requests
+#   read    id, status, reason, created_at  where status = 'pending', oldest first
+#   write   status = 'done' on that row after a successful publish
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-store
+  cancel-in-progress: false
+
+env:
+  SUPABASE_URL: https://uxbebtoqbdqpfanvbjpm.supabase.co
+  SUPABASE_KEY: sb_publishable_wL5ySqDuHJY2tCcW_uK9xg_hY7J_8qx
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Is there anything to publish?
+        id: check
+        run: |
+          set -e
+          BODY=$(curl -sS "$SUPABASE_URL/rest/v1/publish_requests?select=id,status,reason,created_at&status=eq.pending&order=created_at.asc&limit=1" \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")
+          echo "answer: $BODY"
+          ID=$(printf '%s' "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d[0]['id'] if d else '')")
+          REASON=$(printf '%s' "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); print((d[0].get('reason') or 'requested publish') if d else '')")
+          echo "request_id=$ID" >> "$GITHUB_OUTPUT"
+          echo "reason=$REASON" >> "$GITHUB_OUTPUT"
+          if [ -z "$ID" ]; then echo "pending=false" >> "$GITHUB_OUTPUT"; else echo "pending=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Check out the source
+        if: steps.check.outputs.pending == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        if: steps.check.outputs.pending == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Lay out the build tree
+        if: steps.check.outputs.pending == 'true'
+        run: |
+          set -e
+          sudo mkdir -p /downloads
+          sudo chown -R "$USER":"$USER" /downloads
+          mkdir -p /downloads/solv-file /downloads/solv-build
+          cp -r src /downloads/solv-file/src
+          cp -r public /downloads/solv-file/public
+          cp -r build/. /downloads/solv-build/
+          cd /downloads
+          npm init -y > /dev/null
+          npm i esbuild@0.28.2 react@18.3.1 react-dom@18.3.1 --no-audit --no-fund
+
+      - name: Keep the assets the live site still points at
+        if: steps.check.outputs.pending == 'true'
+        run: |
+          set -e
+          mkdir -p /downloads/solv-site/assets
+          if [ -d assets ]; then cp -r assets/. /downloads/solv-site/assets/; fi
+
+      - name: Build the store
+        if: steps.check.outputs.pending == 'true'
+        run: bash /downloads/solv-build/build.sh
+
+      - name: Publish to this repo
+        if: steps.check.outputs.pending == 'true'
+        run: |
+          set -e
+          rsync -a --delete \
+            --exclude '.git' --exclude '.github' --exclude 'src' --exclude 'build' --exclude 'public' \
+            /downloads/solv-site/ ./
+          git config user.name solvstore
+          git config user.email store@solv.local
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed in the built site."
+          else
+            git commit -m "Publish: rebuilt from source (${{ steps.check.outputs.reason }})"
+            git pull --rebase --autostash origin main || true
+            git push
+          fi
+
+      - name: Mark the request done
+        if: steps.check.outputs.pending == 'true'
+        run: |
+          set -e
+          ID="${{ steps.check.outputs.request_id }}"
+          curl -sS -X PATCH "$SUPABASE_URL/rest/v1/publish_requests?id=eq.$ID" \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" -H "Prefer: return=minimal" \
+            -d '{"status":"done"}' -w "mark done: %{http_code}\n"

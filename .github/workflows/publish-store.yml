@@ -78,4 +78,5 @@ jobs:
           git config user.name solvstore
           git config user.email store@solv.local
           git commit -m "Publish: rebuilt from source (${{ inputs.reason }})"
+          git pull --rebase --autostash origin main || true
           git push
