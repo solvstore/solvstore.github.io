@@ -53,6 +53,14 @@ jobs:
           npm init -y > /dev/null
           npm i esbuild@0.28.2 react@18.3.1 react-dom@18.3.1 --no-audit --no-fund
 
+      - name: Keep the assets the live site still points at
+        run: |
+          set -e
+          # A browser (or a service worker) still holding yesterday's index.html
+          # asks for yesterday's hashed file. Keep every published asset.
+          mkdir -p /downloads/solv-site/assets
+          if [ -d assets ]; then cp -r assets/. /downloads/solv-site/assets/; fi
+
       - name: Build the store
         run: bash /downloads/solv-build/build.sh
 
