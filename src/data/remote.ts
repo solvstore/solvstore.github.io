@@ -348,6 +348,23 @@ export const tracking = {
     },
 };
 
+// Best sellers come from real order data, never from a guess. While the shop
+// has no such ranking the call answers nothing and the home row stays hidden.
+export const bestSellers = {
+    async list(limit = 4): Promise<string[]> {
+        try {
+            const raw = await request('/rest/v1/rpc/best_sellers', { method: 'POST', body: { p_limit: limit } });
+            if (!Array.isArray(raw)) return [];
+            return raw
+                .map((row: any) => (typeof row === 'string' ? row : row && (row.product_id || row.id)))
+                .filter((id: any) => typeof id === 'string' && id.length > 0)
+                .slice(0, limit);
+        } catch {
+            return [];
+        }
+    },
+};
+
 // Newsletter: anon may only call the RPC, never insert into the table directly.
 export const newsletter = {
     async subscribe(email: string): Promise<boolean> {

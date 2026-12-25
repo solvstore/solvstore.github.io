@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { newsletter } from '../data/remote';
+import React, { useEffect, useState } from 'react';
+import { bestSellers, newsletter } from '../data/remote';
 import { imagesFor } from '../lib/placeholder';
 import { Shot } from '../lib/shot';
 import { money } from '../lib/format';
@@ -16,7 +16,16 @@ function photo(ctx: Ctx, product: Product | undefined, index = 0): string {
 export function Home({ ctx }: { ctx: Ctx }) {
     const active = ctx.products.filter((product) => product.active);
     const newest = [...active].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const best = (active.filter((product) => product.badge === 'best').length ? active.filter((product) => product.badge === 'best') : newest).slice(0, 4);
+    const [bestIds, setBestIds] = useState<string[]>([]);
+    useEffect(() => {
+        let alive = true;
+        bestSellers.list(4).then((ids) => { if (alive) setBestIds(ids); }).catch(() => {});
+        return () => { alive = false; };
+    }, []);
+    const best = bestIds
+        .map((id) => active.find((product) => product.id === id))
+        .filter((product): product is Product => Boolean(product))
+        .slice(0, 4);
     const free = money(ctx.settings.freeShippingOver, ctx.lang);
     const [email, setEmail] = useState('');
     const [mail, setMail] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
@@ -57,6 +66,26 @@ export function Home({ ctx }: { ctx: Ctx }) {
                 </picture>
             </a>
         </section>
+
+        <section className="wrap hm-block">
+            <div className="hm-head">
+                <h2 className="hm-title">{ctx.t('Just in', 'وصل حديثًا')}</h2>
+                <button type="button" className="link-more" onClick={() => ctx.go({ name: 'shop' })}>{ctx.t('See all', 'عرض الكل')}</button>
+            </div>
+            <div className="hm-grid">
+                {newest.slice(0, 4).map((product) => <ProductCard key={product.id} ctx={ctx} product={product} />)}
+            </div>
+        </section>
+
+        {best.length ? <section className="wrap hm-block">
+            <div className="hm-head">
+                <h2 className="hm-title">{ctx.t('Best sellers', 'الأكثر مبيعًا')}</h2>
+                <button type="button" className="link-more" onClick={() => ctx.go({ name: 'shop' })}>{ctx.t('See all', 'عرض الكل')}</button>
+            </div>
+            <div className="hm-grid">
+                {best.map((product) => <ProductCard key={product.id} ctx={ctx} product={product} />)}
+            </div>
+        </section> : null}
 
         <section className="wrap hm-block">
             <h2 className="hm-title">{ctx.t('Main categories', 'تصنيفات رئيسية')}</h2>
@@ -104,16 +133,6 @@ export function Home({ ctx }: { ctx: Ctx }) {
                     <strong className="hm-offer-big">{ctx.t('Cash on delivery', 'الدفع عند الاستلام')}</strong>
                     <span className="hm-offer-line">{ctx.t('In every governorate', 'في كل المحافظات')}</span>
                 </div>
-            </div>
-        </section>
-
-        <section className="wrap hm-block">
-            <div className="hm-head">
-                <h2 className="hm-title">{ctx.t('Best sellers', 'الأكثر مبيعًا')}</h2>
-                <button type="button" className="link-more" onClick={() => ctx.go({ name: 'shop' })}>{ctx.t('See all', 'عرض الكل')}</button>
-            </div>
-            <div className="hm-grid">
-                {best.map((product) => <ProductCard key={product.id} ctx={ctx} product={product} />)}
             </div>
         </section>
 

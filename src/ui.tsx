@@ -114,7 +114,7 @@ export function Header({ ctx, active, query, onQuery }: { ctx: Ctx; active: stri
                 <button type="button" className="hdr-icon" aria-label={ctx.t('Search', 'بحث')} onClick={() => setSearchOpen(!searchOpen)}>
                     <IconSearch size={20} />
                 </button>
-                <button type="button" className="hdr-icon" aria-label={ctx.t('Saved', 'المحفوظ')} onClick={() => ctx.go({ name: 'saved' })}>
+                <button type="button" className="hdr-icon is-mobile-extra" aria-label={ctx.t('Saved', 'المحفوظ')} onClick={() => ctx.go({ name: 'saved' })}>
                     <IconHeart size={20} />
                     {savedCount > 0 ? <span className="hdr-dot">{savedCount}</span> : null}
                 </button>
@@ -125,10 +125,10 @@ export function Header({ ctx, active, query, onQuery }: { ctx: Ctx; active: stri
                 <button type="button" className="hdr-icon" aria-label={ctx.user ? ctx.t('My account', 'حسابي') : ctx.t('Sign in', 'دخول')} onClick={() => ctx.go({ name: 'account' })}>
                     <IconUser size={20} />
                 </button>
-                <button type="button" className="hdr-icon" onClick={() => ctx.setTheme(ctx.theme === 'dark' ? 'light' : 'dark')} aria-label={ctx.t('Switch theme', 'غيّر الوضع')}>
+                <button type="button" className="hdr-icon is-mobile-extra" onClick={() => ctx.setTheme(ctx.theme === 'dark' ? 'light' : 'dark')} aria-label={ctx.t('Switch theme', 'غيّر الوضع')}>
                     {ctx.theme === 'dark' ? <IconSun size={20} /> : <IconMoon size={20} />}
                 </button>
-                <button type="button" className="lang hdr-lang" onClick={() => ctx.setLang(ctx.lang === 'en' ? 'ar' : 'en')} aria-label={ctx.t('Switch language', 'غيّر اللغة')}>
+                <button type="button" className="lang hdr-lang is-mobile-extra" onClick={() => ctx.setLang(ctx.lang === 'en' ? 'ar' : 'en')} aria-label={ctx.t('Switch language', 'غيّر اللغة')}>
                     {ctx.lang === 'en' ? 'ع' : 'EN'}
                 </button>
             </div>
@@ -158,6 +158,14 @@ export function Header({ ctx, active, query, onQuery }: { ctx: Ctx; active: stri
                         <span className="drawer-icon">{link.icon}</span>
                         <span>{link.label}</span>
                     </button>)}
+                    <button type="button" className="drawer-link" onClick={() => { setMenu(false); ctx.setTheme(ctx.theme === 'dark' ? 'light' : 'dark'); }}>
+                        <span className="drawer-icon">{ctx.theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}</span>
+                        <span>{ctx.theme === 'dark' ? ctx.t('Light mode', 'الوضع الفاتح') : ctx.t('Dark mode', 'الوضع الغامق')}</span>
+                    </button>
+                    <button type="button" className="drawer-link" onClick={() => { setMenu(false); ctx.setLang(ctx.lang === 'en' ? 'ar' : 'en'); }}>
+                        <span className="drawer-icon drawer-icon-lang">{ctx.lang === 'en' ? 'ع' : 'EN'}</span>
+                        <span>{ctx.lang === 'en' ? ctx.t('Switch to Arabic', 'التحويل للعربي') : 'Switch to English'}</span>
+                    </button>
                     {installable ? <button type="button" className="drawer-link" onClick={() => { setMenu(false); promptInstall(); }}>
                         <span className="drawer-icon"><IconDownload size={18} /></span>
                         <span>{ctx.t('Install the app', 'ثبّت التطبيق')}</span>
@@ -197,6 +205,8 @@ export function Footer({ ctx }: { ctx: Ctx }) {
                 <p className="label">{ctx.t('Help', 'مساعدة')}</p>
                 <button type="button" className="foot-link" onClick={() => ctx.go({ name: 'track' })}>{ctx.t('Track an order', 'تابع طلب')}</button>
                 <button type="button" className="foot-link" onClick={() => ctx.go({ name: 'contact' })}>{ctx.t('Contact us', 'تواصل معنا')}</button>
+                <button type="button" className="foot-link" onClick={() => ctx.go({ name: 'shipping' })}>الشحن والتوصيل</button>
+                <button type="button" className="foot-link" onClick={() => ctx.go({ name: 'returns' })}>الاستبدال والاسترجاع</button>
                 <a className="foot-link" href={`https://wa.me/${ctx.settings.whatsapp}`} target="_blank" rel="noreferrer">{ctx.t('WhatsApp us', 'كلّمنا على واتساب')}</a>
                 <button type="button" className="foot-link" onClick={() => ctx.go({ name: 'saved' })}>{ctx.t('Saved pieces', 'القطع المحفوظة')}</button>
             </div>

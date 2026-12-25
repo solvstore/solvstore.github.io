@@ -17,6 +17,8 @@ const pages = [
     { path: 'shop', title: 'Shop — SÖLV', desc: 'Every SÖLV piece: heavyweight hoodies and crewnecks, cut in Alexandria. Cash on delivery across Egypt.', index: true },
     { path: 'contact', title: 'Contact — SÖLV', desc: 'Talk to the SÖLV studio in Alexandria on WhatsApp about sizes, colours and orders.', index: true },
     { path: 'track', title: 'Track an order — SÖLV', desc: 'Follow a SÖLV order with the order number and the phone you ordered with.', index: true },
+    { path: 'shipping', title: 'الشحن والتوصيل — SÖLV', desc: 'الشحن 70 جنيه لكل محافظات مصر، مجاني فوق 3000 جنيه، الدفع كاش عند الاستلام، والتوصيل من 2 إلى 4 أيام عمل.', index: true },
+    { path: 'returns', title: 'الاستبدال والاسترجاع — SÖLV', desc: 'استبدال أو استرجاع خلال 14 يوم من يوم ما توصلك القطعة، بشرط إنها متكونش اتلبست ولا اتغسلت والتاج لسه عليها.', index: true },
     { path: 'cart', title: 'Cart — SÖLV', desc: '', index: false },
     { path: 'checkout', title: 'Checkout — SÖLV', desc: '', index: false },
     { path: 'account', title: 'My account — SÖLV', desc: '', index: false },
@@ -186,7 +188,7 @@ const notFound = `<!doctype html>
 fs.writeFileSync(OUT + '/404.html', notFound);
 
 // Sitemap: only pages that should be indexed.
-const urls = ['/', '/shop/', ...categoryIds.map((id) => '/shop/' + id + '/'), '/contact/', '/track/', ...ids.map((id) => '/product/' + id + '/')];
+const urls = ['/', '/shop/', ...categoryIds.map((id) => '/shop/' + id + '/'), '/contact/', '/track/', '/shipping/', '/returns/', ...ids.map((id) => '/product/' + id + '/')];
 const today = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(OUT + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

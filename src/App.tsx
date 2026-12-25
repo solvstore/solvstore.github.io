@@ -12,6 +12,7 @@ import { ConfirmPage, SavedPage, TrackPage } from './pages/Misc';
 import { AccountPage } from './pages/Account';
 import { ResetPage } from './pages/Reset';
 import { ContactPage } from './pages/Contact';
+import { ReturnsPage, ShippingPage } from './pages/Policy';
 import { seedCategories, seedSettings } from './data/seed';
 import type { CartLine, Category, Ctx, Lang, Product, Route, Settings } from './types';
 
@@ -38,6 +39,8 @@ function parseRoute(): Route {
     if (parts[0] === 'account') return { name: 'account' };
     if (parts[0] === 'reset') return { name: 'reset' };
     if (parts[0] === 'contact') return { name: 'contact' };
+    if (parts[0] === 'returns') return { name: 'returns' };
+    if (parts[0] === 'shipping') return { name: 'shipping' };
     return { name: 'home' };
 }
 
@@ -55,6 +58,8 @@ function pathOf(route: Route): string {
     if (route.name === 'account') return '/account';
     if (route.name === 'reset') return '/reset';
     if (route.name === 'contact') return '/contact';
+    if (route.name === 'returns') return '/returns';
+    if (route.name === 'shipping') return '/shipping';
     return '/';
 }
 
@@ -232,6 +237,8 @@ export function App() {
     else if (route.name === 'account') page = <AccountPage ctx={ctx} />;
     else if (route.name === 'reset') page = <ResetPage ctx={ctx} />;
     else if (route.name === 'contact') page = <ContactPage ctx={ctx} />;
+    else if (route.name === 'returns') page = <ReturnsPage ctx={ctx} />;
+    else if (route.name === 'shipping') page = <ShippingPage ctx={ctx} />;
     else page = <Home ctx={ctx} />;
 
     const active = shopRoute || route.name === 'product' ? 'shop' : route.name === 'cart' || route.name === 'checkout' ? 'cart' : route.name === 'saved' ? 'saved' : '';

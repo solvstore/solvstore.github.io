@@ -87,7 +87,9 @@ export type Route =
     | { name: 'saved' }
     | { name: 'account' }
     | { name: 'reset' }
-    | { name: 'contact' };
+    | { name: 'contact' }
+    | { name: 'returns' }
+    | { name: 'shipping' };
 
 export type Ctx = {
     lang: Lang;

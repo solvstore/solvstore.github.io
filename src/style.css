@@ -3857,3 +3857,35 @@ body {
     opacity: 0.6;
     padding: 0 2px;
 }
+
+/* ---------- phone header: five controls, the rest lives in the menu ---------- */
+
+@media (max-width: 899px) {
+    .hdr-icons .is-mobile-extra {
+        display: none;
+    }
+}
+
+.drawer-count {
+    margin-inline-start: auto;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 11px;
+    display: grid;
+    place-items: center;
+    padding: 0 6px;
+}
+
+.drawer-icon-lang {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* ---------- policy pages ---------- */
+
+.policy-body { max-width: 64ch; }
+.policy-body p { margin: 0 0 14px; font-size: 15px; line-height: 1.9; color: var(--ink); }
+.policy-wa { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 11px 18px; border-radius: 10px; background: var(--navy); color: #fff; text-decoration: none; font-size: 14px; }
