@@ -368,7 +368,11 @@ export const bestSellers = {
 // Newsletter: anon may only call the RPC, never insert into the table directly.
 export const newsletter = {
     async subscribe(email: string): Promise<boolean> {
-        const result = await request('/rest/v1/rpc/subscribe', { method: 'POST', body: { p_email: email.trim().toLowerCase() } });
+        const clean = email.trim().toLowerCase();
+        // Refuse anything that is not a plausible address before it reaches the
+        // server, and never report success for an answer that was not true.
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(clean)) throw new Error('BAD_EMAIL');
+        const result = await request('/rest/v1/rpc/subscribe', { method: 'POST', body: { p_email: clean } });
         return result === true;
     },
 };

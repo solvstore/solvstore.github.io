@@ -28,16 +28,21 @@ export function Home({ ctx }: { ctx: Ctx }) {
         .slice(0, 4);
     const free = money(ctx.settings.freeShippingOver, ctx.lang);
     const [email, setEmail] = useState('');
-    const [mail, setMail] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+    const [mail, setMail] = useState<'idle' | 'busy' | 'done' | 'bad' | 'rejected' | 'error'>('idle');
     const sendMail = async () => {
         if (!email.trim() || mail === 'busy') return;
         setMail('busy');
         try {
-            await newsletter.subscribe(email);
-            setMail('done');
-            setEmail('');
-        } catch {
-            setMail('error');
+            const ok = await newsletter.subscribe(email);
+            if (ok) {
+                setMail('done');
+                setEmail('');
+            } else {
+                // The server said no. Say so instead of thanking him.
+                setMail('rejected');
+            }
+        } catch (failure) {
+            setMail(String((failure as Error).message || '') === 'BAD_EMAIL' ? 'bad' : 'error');
         }
     };
 
@@ -162,6 +167,8 @@ export function Home({ ctx }: { ctx: Ctx }) {
                             placeholder={ctx.t('Your email', 'ادخل بريدك الإلكتروني')} aria-label={ctx.t('Your email', 'بريدك الإلكتروني')} />
                         <button type="submit" className="hm-news-btn" disabled={mail === 'busy'} aria-label={ctx.t('Subscribe', 'اشترك')}><IconArrow size={16} /></button>
                     </form>}
+                {mail === 'bad' ? <span className="hm-news-err">{ctx.t('That email does not look right.', 'الإيميل ده مش مظبوط.')}</span> : null}
+                {mail === 'rejected' ? <span className="hm-news-err">{ctx.t('That address was not accepted. Try another.', 'الإيميل ده مش مقبول، جرّب واحد تاني.')}</span> : null}
                 {mail === 'error' ? <span className="hm-news-err">{ctx.t('Try again', 'جرّب تاني')}</span> : null}
             </div>
         </section>
